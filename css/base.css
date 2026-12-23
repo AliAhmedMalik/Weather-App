@@ -34,9 +34,7 @@
   --c-wind: #1fa58c;
   --c-humid: #9b85e8;
 
-  --veil: .93;
   --mood: transparent;
-  --mood-blend: soft-light;
   --photo: none;
   --pad: 24px;
   --gap: 18px;
@@ -64,12 +62,12 @@
 
 /* The photo stays; the light over it follows the real sky. */
 [data-time="day"] { --photo: brightness(1.28) saturate(1.04); }
-[data-time="day"][data-sky="clear"] { --mood: linear-gradient(180deg, rgba(120, 120, 255, .38), rgba(255, 168, 120, .5) 55%, rgba(255, 120, 150, .22)); --mood-blend: screen; }
-[data-time="day"][data-sky="clouds"] { --mood: linear-gradient(180deg, rgba(140, 135, 190, .4), rgba(190, 150, 170, .3) 60%, transparent); --mood-blend: screen; }
-[data-sky="rain"], [data-sky="drizzle"] { --mood: linear-gradient(180deg, rgba(40, 60, 120, .5), rgba(30, 40, 90, .25)); --mood-blend: normal; }
-[data-sky="storm"] { --mood: linear-gradient(180deg, rgba(20, 12, 60, .62), rgba(70, 20, 80, .3)); --mood-blend: normal; }
-[data-sky="snow"] { --mood: linear-gradient(180deg, rgba(150, 175, 235, .34), rgba(190, 205, 245, .22)); --mood-blend: screen; }
-[data-sky="mist"] { --mood: linear-gradient(180deg, rgba(180, 165, 205, .3), rgba(200, 185, 215, .34) 58%, rgba(150, 135, 180, .2)); --mood-blend: screen; }
+[data-time="day"][data-sky="clear"] { --mood: linear-gradient(180deg, rgba(120, 120, 255, 0.38), rgba(255, 168, 120, 0.50) 55%, rgba(255, 120, 150, 0.22)); }
+[data-time="day"][data-sky="clouds"] { --mood: linear-gradient(180deg, rgba(188, 181, 255, 0.30), rgba(255, 201, 228, 0.22) 60%, transparent); }
+[data-sky="rain"], [data-sky="drizzle"] { --mood: linear-gradient(180deg, rgba(40, 60, 120, .5), rgba(30, 40, 90, .25)); }
+[data-sky="storm"] { --mood: linear-gradient(180deg, rgba(20, 12, 60, .62), rgba(70, 20, 80, .3)); }
+[data-sky="snow"] { --mood: linear-gradient(180deg, rgba(163, 190, 255, 0.31), rgba(198, 213, 255, 0.21)); }
+[data-sky="mist"] { --mood: linear-gradient(180deg, rgba(224, 205, 255, 0.24), rgba(237, 219, 255, 0.29) 58%, rgba(212, 191, 255, 0.14)); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -96,25 +94,22 @@ main:focus { outline: none; }
 .skip:focus { transform: none; }
 
 /* ---------- backdrop ---------- */
-.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--night) url("../Images/city1-blur.webp") center / cover; }
+.backdrop { contain: strict; position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--night) url("../Images/city1-blur.webp") center / cover; }
 .backdrop > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .backdrop-photo {
   background: url("../Images/city1-1600.webp") 50% 58% / cover;
-  background-image: image-set(url("../Images/city1-1600.webp") 1x, url("../Images/city1-2560.webp") 2x);
-  filter: var(--photo); transition: filter 1.2s;
-  transform: scale(calc(1.02 + var(--scrolled, 0) * .05));
+  filter: var(--photo);
 }
 /* Keeps the text beside the card readable under bright skies. */
 .backdrop-weather { background: linear-gradient(rgba(26, 16, 52, .18), transparent 22% 42%, rgba(26, 16, 52, .55) 88%); }
-.backdrop-mood { background: var(--mood); mix-blend-mode: var(--mood-blend); }
+.backdrop-mood { background: var(--mood); }
 /* A pre-blurred copy fades in on scroll: the look of a live blur without its cost. */
-.backdrop-blur { background: linear-gradient(rgba(26, 18, 52, .45), rgba(26, 18, 52, .6)), url("../Images/city1-blur.webp") 50% 58% / cover; opacity: calc(var(--scrolled, 0) * var(--veil)); }
+.backdrop-blur { background: linear-gradient(rgba(26, 18, 52, .45), rgba(26, 18, 52, .6)), url("../Images/city1-blur.webp") 50% 58% / cover; opacity: 0; will-change: opacity; }
 [data-theme="light"] .backdrop-blur { background: linear-gradient(rgba(236, 230, 250, .74), rgba(226, 216, 246, .8)), url("../Images/city1-blur.webp") 50% 58% / cover; }
-html:not([data-view="today"]) .backdrop-blur { opacity: .9; }
-@media (min-width: 1700px) { .backdrop-photo { background-image: url("../Images/city1-2560.webp"); } }
-@media (max-width: 700px) {
-  .backdrop-photo { background-image: image-set(url("../Images/city1-900.webp") 1x, url("../Images/city1-1600.webp") 2x); background-position: 24% 50%; }
-}
+html:not([data-view="today"]) .backdrop-blur { opacity: .9 !important; }
+/* Added by atmosphere.js once the page is up, on large or high-density screens. */
+.is-hd .backdrop-photo { background-image: url("../Images/city1-2560.webp"); }
+@media (max-width: 700px) { .backdrop-photo, .is-hd .backdrop-photo { background-image: url("../Images/city1-1600.webp"); background-position: 24% 50%; } }
 
 /* ---------- primitives ---------- */
 .card { background: var(--surface); border-radius: 22px; padding: var(--pad); box-shadow: var(--edge), 0 0 0 1px var(--line-soft), var(--shadow); }

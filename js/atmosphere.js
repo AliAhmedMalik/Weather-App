@@ -16,6 +16,21 @@ let last = 0;
 let flash = 0;
 let nextFlash = 0;
 let drawn = false;
+let ratio = 1;
+let scrollingUntil = 0;
+
+const FRAME_MS = 1000 / 32; // plenty for rain and snow, half the work of a full 60
+
+/** One soft puff, drawn once and stamped for every cloud. */
+const puff = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
+{
+  const p = puff.getContext('2d');
+  const g = p.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(215,205,240,1)');
+  g.addColorStop(1, 'rgba(215,205,240,0)');
+  p.fillStyle = g;
+  p.fillRect(0, 0, 128, 128);
+}
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -31,7 +46,9 @@ function spawn() {
 
 function draw(time) {
   frame = requestAnimationFrame(draw);
-  const dt = Math.min((time - last) / 1000, 0.05);
+  const soft = sky === 'mist' || sky === 'clouds';
+  if (time - last < (soft ? 80 : FRAME_MS) - 2 || time < scrollingUntil) return; // slow drift needs few frames; scrolling gets them all
+  const dt = Math.min((time - last) / 1000, 0.1);
   last = time;
   ctx.clearRect(0, 0, width, height);
   for (const p of particles) {
@@ -54,9 +71,9 @@ function draw(time) {
       p.x += (6 + 10 * p.z) * dt;
       if (p.x - r > width) p.x = -r;
       const cy = height * (sky === 'mist' ? 0.35 + (p.phase / 6.28) * 0.5 : (p.phase / 6.28) * 0.3);
-      const g = ctx.createRadialGradient(p.x, cy, 0, p.x, cy, r);
-      g.addColorStop(0, `rgba(215,205,240,${sky === 'mist' ? 0.2 : 0.11})`); g.addColorStop(1, 'rgba(215,205,240,0)');
-      ctx.fillStyle = g; ctx.fillRect(p.x - r, cy - r, r * 2, r * 2);
+      ctx.globalAlpha = sky === 'mist' ? 0.2 : 0.11;
+      ctx.drawImage(puff, p.x - r, cy - r, r * 2, r * 2);
+      ctx.globalAlpha = 1;
     } else if (p.kind === 'stars') {
       p.phase += dt * p.z;
       ctx.fillStyle = `rgba(255,244,225,${0.18 + 0.42 * (0.5 + 0.5 * Math.sin(p.phase))})`;
@@ -71,26 +88,31 @@ function draw(time) {
   drawn = true;
 }
 
-function sync() {
-  const visible = enabled && !document.hidden && particles.length && scrollY < innerHeight * 1.1 && !prefersReducedMotion();
+export function sync() {
+  const visible = enabled && !document.hidden && particles.length && scrollY < innerHeight * 0.6 && document.documentElement.dataset.view === 'today' && !prefersReducedMotion();
   if (visible && !frame) { last = performance.now(); frame = requestAnimationFrame(draw); }
   if (!visible && frame) { cancelAnimationFrame(frame); frame = 0; }
   if (!visible && drawn && (!enabled || !particles.length)) { ctx.clearRect(0, 0, width, height); drawn = false; }
 }
 
+/** Blurry skies are drawn small and stretched; crisp ones at one pixel per pixel. */
+function size() {
+  ratio = sky === 'mist' || sky === 'clouds' ? 0.25 : 1;
+  canvas.width = Math.ceil(width * ratio); canvas.height = Math.ceil(height * ratio);
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+}
+
 function resize() {
   if (innerWidth === width && Math.abs(innerHeight - height) < 120) return; // ignore mobile address bar
   width = innerWidth; height = innerHeight;
-  const ratio = Math.min(devicePixelRatio || 1, 1.5);
-  canvas.width = width * ratio; canvas.height = height * ratio;
-  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  size();
   spawn();
 }
 
 export function setAtmosphere(next) {
   enabled = next.enabled;
   lean = clamp((next.wind ?? 0) / 120, 0, 0.5) * ((next.windDir ?? 270) > 180 ? 1 : -1);
-  if (next.sky !== sky || next.night !== night) { sky = next.sky; night = next.night; spawn(); }
+  if (next.sky !== sky || next.night !== night) { sky = next.sky; night = next.night; size(); spawn(); }
   sync();
 }
 
@@ -99,12 +121,24 @@ export function startAtmosphere() {
   addEventListener('resize', () => { resize(); sync(); });
   document.addEventListener('visibilitychange', sync);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', sync);
+  const blur = document.querySelector('.backdrop-blur');
+  const topbar = document.querySelector('.topbar');
   let ticking = false;
   const onScroll = () => {
     ticking = false;
-    document.documentElement.style.setProperty('--scrolled', clamp(scrollY / (innerHeight * 0.6), 0, 1).toFixed(3));
+    // Touch only the two elements that change, so the rest of the page keeps its styles.
+    const veil = (clamp(scrollY / (innerHeight * 0.6), 0, 1) * 0.93).toFixed(2);
+    if (blur.style.opacity !== veil) blur.style.opacity = veil;
+    topbar.classList.toggle('is-solid', scrollY > 24);
     sync();
   };
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  addEventListener('scroll', () => { scrollingUntil = performance.now() + 120; if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   onScroll();
+  if (innerWidth > 700 && innerWidth * devicePixelRatio > 1700) addEventListener('load', () => setTimeout(sharpen, 1500), { once: true });
+}
+
+/** Swap in the largest skyline only after everything useful has loaded. */
+async function sharpen() {
+  const image = Object.assign(new Image(), { src: 'Images/city1-2560.webp' });
+  try { await image.decode(); document.documentElement.classList.add('is-hd'); } catch { /* the standard photo stays */ }
 }

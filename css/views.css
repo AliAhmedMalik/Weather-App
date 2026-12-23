@@ -16,13 +16,13 @@ main { width: min(1280px, 100% - 48px); margin: 0 auto; }
 [data-sky="storm"] .hero-card { --glow: rgba(190, 120, 255, .45); }
 /* The bridge inside the card, as in the first version of the app. */
 .hero-photo { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; background: var(--night); }
-.hero-photo::before { content: ""; position: absolute; inset: 0; background: url("../Images/city1-1600.webp") 27% 0 / auto 128%; filter: var(--photo); transition: filter 1.2s; }
+.hero-photo::before { content: ""; position: absolute; inset: 0; background: url("../Images/city1-1600.webp") 27% 0 / auto 128%; filter: var(--photo); }
 .hero-photo::after { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 55% at 50% 56%, rgba(26, 14, 44, .66), rgba(26, 14, 44, .14)), linear-gradient(rgba(42, 28, 74, .18), rgba(42, 28, 74, .78)); }
 
-.big-icon { position: relative; width: 176px; height: 176px; margin: 16px auto 0; filter: drop-shadow(0 14px 22px rgba(10, 4, 30, .5)); }
+.big-icon { position: relative; width: 176px; height: 176px; margin: 16px auto 0; }
 .big-icon img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.big-icon img:first-child { clip-path: inset(0 0 calc(100% - var(--fall)) 0); animation: float 6s ease-in-out infinite; }
-.big-icon .falling { clip-path: inset(var(--fall) 0 0 0); animation: falling 1.7s linear infinite; }
+.big-icon img:first-child { clip-path: inset(0 0 calc(100% - var(--fall)) 0); animation: float 6s ease-in-out infinite; will-change: transform; }
+.big-icon .falling { clip-path: inset(var(--fall) 0 0 0); animation: falling 1.7s linear infinite; will-change: transform, opacity; }
 .big-icon.is-snow .falling { animation-duration: 3.4s; }
 .big-icon.is-clear img:first-child { animation: turn 60s linear infinite; }
 @keyframes float { 50% { transform: translateY(-6px); } }
@@ -30,7 +30,7 @@ main { width: min(1280px, 100% - 48px); margin: 0 auto; }
 @keyframes falling { 0% { transform: translateY(-9px); opacity: 0; } 25%, 65% { opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
 
 .hero-weather { min-height: 470px; }
-.hero-weather > * { animation: rise .5s var(--ease) backwards; }
+.hero-weather > * { animation: rise .3s var(--ease) backwards; }
 .hero-weather > .big-icon { animation: none; }
 .hero-temp { font-size: clamp(5rem, 4rem + 3vw, 6.4rem); font-weight: 600; line-height: 1.02; letter-spacing: -.045em; margin-top: 2px; }
 .hero-temp sup { font-size: .42em; font-weight: 500; letter-spacing: 0; vertical-align: super; line-height: 0; margin-left: .06em; }
@@ -51,7 +51,7 @@ main { width: min(1280px, 100% - 48px); margin: 0 auto; }
 .hero-error svg { width: 62px; color: var(--lamp); }
 
 .hero-cities { justify-self: end; width: min(270px, 100%); }
-@media (min-width: 821px) { .hero-cities { padding: 14px 10px 14px; border-radius: 24px; background: rgba(38, 25, 72, .5); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); text-shadow: none; } }
+@media (min-width: 821px) { .hero-cities { padding: 14px 10px 14px; border-radius: 24px; background: rgba(38, 25, 72, .66); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); text-shadow: none; } }
 .hero-cities h2 { font-size: 1rem; font-weight: 500; margin: 0 0 6px 12px; }
 .quick { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 12px; min-height: 48px; border-radius: 16px; text-align: left; text-shadow: inherit; transition: background .2s; }
 .quick:hover { background: rgba(255, 255, 255, .09); }

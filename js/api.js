@@ -125,6 +125,12 @@ export function fromNow(weather, now = Date.now() / 1000) {
   };
 }
 
+/** A saved forecast no more than two hours old, or null. */
+export function recentWeather(place) {
+  const saved = readCache(`forecast:${placeKey(place)}`);
+  return saved && Date.now() - saved.at < 2 * 60 * 60 * 1000 ? { weather: saved.data, fetchedAt: saved.at } : null;
+}
+
 /** @returns {{ weather, fetchedAt, stale }}: `stale` when only an older saved copy was available. */
 export async function getWeather(place, { signal, force = false } = {}) {
   const key = `forecast:${placeKey(place)}`;

@@ -1,6 +1,6 @@
 /** App entry: routing, loading and connecting the pieces. */
-import { getAir, getAlerts, getWeather, fromNow } from './api.js';
-import { setAtmosphere, startAtmosphere } from './atmosphere.js';
+import { getAir, getAlerts, getWeather, fromNow, recentWeather } from './api.js';
+import { setAtmosphere, startAtmosphere, sync as syncAtmosphere } from './atmosphere.js';
 import { DEFAULT_PLACE, addRecent, isFavorite, load, save, samePlace, state, subscribe, toggleFavorite, update, updateSettings } from './store.js';
 import { condition } from './weather.js';
 import { $, $$, html, prefersReducedMotion, render } from './util.js';
@@ -12,7 +12,6 @@ import { renderDetails } from './components/details.js';
 import { mountForecast, renderForecast } from './components/forecast.js';
 import { renderClock, renderHero, renderQuickCities } from './components/hero.js';
 import { renderHourly } from './components/hourly.js';
-import { renderMap, showMap } from './components/map.js';
 import { createSearch } from './components/search.js';
 import { mountSettings } from './components/settings.js';
 import { renderWeek } from './components/week.js';
@@ -21,6 +20,7 @@ const VIEWS = ['today', 'forecast', 'map', 'cities'];
 const REFRESH_MS = 10 * 60 * 1000;
 const root = document.documentElement;
 let view = '';
+let map = null; // map code is fetched the first time the map is opened
 let loading = null;
 let raw = null;
 let fetchedAt = 0;
@@ -43,10 +43,19 @@ async function openPlace(place, { force = false } = {}) {
   optional(getAir(place, signal), 'air');
   optional(getAlerts(place, signal), 'alerts');
 
+  // Show a recent saved forecast at once, then replace it when the fresh one arrives.
+  const saved = !sameCity && recentWeather(place);
+  if (saved) {
+    raw = saved.weather;
+    fetchedAt = saved.fetchedAt;
+    update({ weather: fromNow(raw), status: 'ready', stale: false });
+  }
+
   try {
     const result = await getWeather(place, { signal, force });
     if (signal.aborted) return;
     raw = result.weather;
+    if (saved && result.fetchedAt === fetchedAt && !result.stale) return; // already on screen
     fetchedAt = result.fetchedAt;
     update({ weather: fromNow(raw), status: 'ready', stale: result.stale });
   } catch (error) {
@@ -80,6 +89,7 @@ function route() {
     VIEWS.forEach((v) => { $(`#view-${v}`).hidden = v !== next; });
     $$('.nav a').forEach((a) => (a.dataset.view === next ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     scrollTo(0, 0);
+    syncAtmosphere();
     if (state.place) renderView();
     setTitle();
   };
@@ -87,10 +97,16 @@ function route() {
   if (!first) $('#main').focus({ preventScroll: true });
 }
 
+async function openMap(change) {
+  map ??= await import('./components/map.js');
+  await map.showMap();
+  if (change) map.renderMap(change);
+}
+
 function renderView() {
   if (view === 'forecast') renderForecast();
   if (view === 'cities') renderCities();
-  if (view === 'map') showMap();
+  if (view === 'map') openMap();
 }
 
 /* ---------- drawing ---------- */
@@ -138,8 +154,8 @@ subscribe((keys) => {
   if (any('place', 'settings', 'favorites')) renderQuickCities();
   if (view === 'forecast' && any('weather', 'settings', 'status', 'day')) renderForecast();
   if (view === 'cities' && any('place', 'favorites', 'settings')) renderCities();
-  if (view === 'map' && keys.has('place')) showMap().then(() => renderMap({ recentre: true }));
-  else if (view === 'map' && any('favorites', 'settings')) renderMap();
+  if (view === 'map' && keys.has('place')) openMap({ recentre: true });
+  else if (view === 'map' && any('favorites', 'settings')) openMap({});
 });
 
 let toastTimer;

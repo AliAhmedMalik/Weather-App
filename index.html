@@ -12,6 +12,8 @@
   <link rel="icon" href="Images/clear.png">
   <link rel="preload" href="fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/poppins-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="Images/city1-1600.webp" as="image" type="image/webp" fetchpriority="high">
+  <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/views.css">
@@ -23,6 +25,24 @@
       document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
+  <!-- Fetch every module at once instead of discovering them one import at a time. -->
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/util.js">
+  <link rel="modulepreload" href="js/format.js">
+  <link rel="modulepreload" href="js/weather.js">
+  <link rel="modulepreload" href="js/api.js">
+  <link rel="modulepreload" href="js/atmosphere.js">
+  <link rel="modulepreload" href="js/icons.js">
+  <link rel="modulepreload" href="js/components/alerts.js">
+  <link rel="modulepreload" href="js/components/chart.js">
+  <link rel="modulepreload" href="js/components/cities.js">
+  <link rel="modulepreload" href="js/components/details.js">
+  <link rel="modulepreload" href="js/components/forecast.js">
+  <link rel="modulepreload" href="js/components/hero.js">
+  <link rel="modulepreload" href="js/components/hourly.js">
+  <link rel="modulepreload" href="js/components/search.js">
+  <link rel="modulepreload" href="js/components/settings.js">
+  <link rel="modulepreload" href="js/components/week.js">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
