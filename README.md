@@ -27,7 +27,7 @@ Then open http://localhost:8000. Run the unit tests with `npm test` (Node 22 or 
 | [Open-Meteo](https://open-meteo.com/) | Forecast, air quality, city search, map layers |
 | [US National Weather Service](https://www.weather.gov/documentation/services-web-api) | Official alerts, United States only |
 | [RainViewer](https://www.rainviewer.com/api.html) | Rain radar |
-| [CARTO](https://carto.com/attributions) and [OpenStreetMap](https://www.openstreetmap.org/copyright) | Base map |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Base map |
 
 None of these need an API key, so there is no secret in the code. They are free for non-commercial use; check their terms before using this commercially.
 

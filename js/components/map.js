@@ -17,8 +17,6 @@ const RADAR_API = 'https://api.rainviewer.com/public/weather-maps.json';
 let L;
 let map;
 let layer = 'radar';
-let base;
-let baseTheme;
 let markers;
 let overlay;
 let labels;
@@ -62,8 +60,9 @@ async function mount() {
   map = L.map('map', { zoomControl: false, minZoom: 3, maxZoom: 12, worldCopyJump: true, maxBounds: [[-85, -Infinity], [85, Infinity]], zoomAnimation: !prefersReducedMotion() }).setView([lat, lon], 6);
   L.control.zoom({ position: 'topright' }).addTo(map);
   map.createPane('weather').style.zIndex = 300;
-  map.createPane('names').style.zIndex = 350;
-  map.getPane('names').style.pointerEvents = 'none';
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map); // recoloured for each theme in views.css
   markers = L.layerGroup().addTo(map);
   labels = L.layerGroup().addTo(map);
   map.on('movestart zoomstart', stopWind);
@@ -80,14 +79,6 @@ async function mount() {
 
 export function renderMap({ recentre = false } = {}) {
   if (!map) return;
-  if (baseTheme !== theme()) {
-    baseTheme = theme();
-    base?.remove();
-    const tiles = (style, pane) => L.tileLayer(`https://{s}.basemaps.cartocdn.com/${baseTheme}_${style}/{z}/{x}/{y}{r}.png`, {
-      pane, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    });
-    base = L.layerGroup([tiles('nolabels', 'tilePane'), tiles('only_labels', 'names')]).addTo(map);
-  }
   if (recentre) map.setView([state.place.lat, state.place.lon], Math.max(map.getZoom(), 6));
   drawMarkers();
   if (layer !== 'radar' && grid) drawGrid();

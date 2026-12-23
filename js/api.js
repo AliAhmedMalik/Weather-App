@@ -26,7 +26,12 @@ async function getJson(url, params, signal) {
   try {
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
     const response = await fetch(`${url}?${new URLSearchParams(params)}`, { signal: timeout.signal });
-    if (response.status === 429) throw new WeatherError('The weather service is busy right now. Wait a minute, then try again.');
+    if (response.status === 429) {
+      const { reason = '' } = await response.json().catch(() => ({}));
+      throw new WeatherError(/daily/i.test(reason)
+        ? 'The free weather service has reached its daily limit for your network. It resets at midnight UTC.'
+        : 'The weather service is busy right now. Wait a minute, then try again.');
+    }
     if (!response.ok) throw new WeatherError(`The weather service returned an error (${response.status}). Try again shortly.`);
     return await response.json();
   } catch (error) {
